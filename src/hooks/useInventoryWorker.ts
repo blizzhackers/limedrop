@@ -3,6 +3,7 @@ import { useEffect, useTransition } from "react";
 import type { D2BotAPI } from "@/lib/D2Bot";
 import { appendUniqueItems, type InventoryItem } from "@/lib/utils";
 import {
+  inventoryCacheKey,
   setFullyLoaded,
   setInventory,
   setLoadingInventory,
@@ -62,18 +63,23 @@ export function useInventoryWorker({
           };
 
           if (msg.items.length > 0) {
-            const itemsByAccount = msg.items.reduce(
+            // Group by cache key, not raw account: one account's headers can mix
+            // casings, and separate groups would overwrite each other's entry.
+            const itemsByCacheKey = msg.items.reduce(
               (acc: Record<string, InventoryItem[]>, item: InventoryItem) => {
-                if (!acc[item.account]) acc[item.account] = [];
-                acc[item.account].push(item);
+                const cacheKey = inventoryCacheKey(
+                  item.account || msg.account,
+                  realm,
+                );
+                if (!acc[cacheKey]) acc[cacheKey] = [];
+                acc[cacheKey].push(item);
                 return acc;
               },
               {},
             );
 
-            for (const [account, items] of Object.entries(itemsByAccount)) {
+            for (const [cacheKey, items] of Object.entries(itemsByCacheKey)) {
               useAppStore.setState((state) => {
-                const cacheKey = `${account}:${realm}`;
                 return {
                   inventoryCache: {
                     ...state.inventoryCache,

@@ -4,6 +4,7 @@ import { shallow } from "zustand/shallow";
 import type { InventoryItem } from "@/lib/utils";
 import { naturalSort } from "@/lib/utils";
 import {
+  inventoryCacheKey,
   setFullyLoaded,
   setInventory,
   setLoadingInventory,
@@ -20,14 +21,15 @@ export function useAccountsToLoad({ workerRef }: UseAccountsToLoadOptions) {
 
   useEffect(() => {
     const unsubscribe = useAppStore.subscribe(
-      (s) => [
-        s.gameType,
-        s.gameMode,
-        s.gameClass,
-        s.realm,
-        s.selectedAccount,
-        s.accountDataCache,
-      ],
+      (s) =>
+        [
+          s.gameType,
+          s.gameMode,
+          s.gameClass,
+          s.realm,
+          s.selectedAccount,
+          s.accountDataCache,
+        ] as const,
       ([
         gameType,
         gameMode,
@@ -36,8 +38,6 @@ export function useAccountsToLoad({ workerRef }: UseAccountsToLoadOptions) {
         selectedAccount,
         accountDataCache,
       ]) => {
-        if (typeof accountDataCache === "string") return;
-
         const checks = {
           ladder: gameClass === "Ladder",
           lod: gameType === "Expansion",
@@ -73,8 +73,7 @@ export function useAccountsToLoad({ workerRef }: UseAccountsToLoadOptions) {
         };
 
         for (const account of accountSet) {
-          const cacheKey = `${account}:${realm}`;
-          const cached = inventoryCache[cacheKey];
+          const cached = inventoryCache[inventoryCacheKey(account, realm)];
 
           const isCacheValid =
             cached &&

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { NTIPAliasClassID, NTIPAliasFlag } from "@/constants/NTItemAlias";
 import type { InventoryItem } from "@/lib/utils";
-import { isV2Item } from "@/lib/utils";
+import { isV2Item, nameKey } from "@/lib/utils";
 import { useAppStore } from "@/stores/appStore";
 import type {
   Comparison,
@@ -163,6 +163,13 @@ export function useFilteredInventory(
     }
 
     // ── Standard filter ─────────────────────────────────────────────────────
+    const accountKey =
+      selectedAccount === "Show All" ? null : nameKey(selectedAccount);
+    const characterKey =
+      selectedCharacter === "Show All"
+        ? null
+        : nameKey(selectedCharacter.split(".")[0]);
+
     return base.filter((item) => {
       // Search API doesn't pre-filter by game mode — apply here only for search results
       if (searchTerm) {
@@ -170,12 +177,9 @@ export function useFilteredInventory(
         if (item.sc !== (gameMode === "Softcore")) return false;
         if (item.ladder !== (gameClass === "Ladder")) return false;
       }
-      if (selectedAccount !== "Show All" && item.account !== selectedAccount)
+      if (accountKey !== null && nameKey(item.account) !== accountKey)
         return false;
-      if (
-        selectedCharacter !== "Show All" &&
-        item.character !== selectedCharacter.split(".")[0]
-      )
+      if (characterKey !== null && nameKey(item.character) !== characterKey)
         return false;
       if (qualityFilter !== null && item.quality !== qualityFilter) {
         return false;

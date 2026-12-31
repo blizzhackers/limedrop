@@ -473,6 +473,13 @@ export function naturalSort(a: string, b: string) {
   });
 }
 
+// The API's account list and an item's MuleLogger header can spell the same
+// account or character with different casing, and a malformed header can lack
+// either. Compare through this key; display and send the original name.
+export function nameKey(name: string | null | undefined) {
+  return (name ?? "").toLowerCase();
+}
+
 // Helper to append items without duplicates
 export function appendUniqueItems(
   prev: InventoryItem[],
