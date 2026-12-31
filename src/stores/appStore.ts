@@ -2,12 +2,13 @@ import { create } from "zustand";
 import { persist, subscribeWithSelector } from "zustand/middleware";
 import type { ItemPack } from "@/db/itemPacksDb";
 import { getRecentDrops } from "@/db/recentDropsDb";
-import type {
-  GameClass,
-  GameMode,
-  GameRealm,
-  GameType,
-  InventoryItem,
+import {
+  type GameClass,
+  type GameMode,
+  type GameRealm,
+  type GameType,
+  type InventoryItem,
+  nameKey,
 } from "@/lib/utils";
 
 interface AppState {
@@ -256,6 +257,11 @@ export function handleClearDropsFromInvo() {
   }
 }
 
+// Writers key by an item's header account and readers by the API's account
+// list, so every access to inventoryCache goes through this case-insensitive key.
+export const inventoryCacheKey = (account: string, realm: string) =>
+  `${nameKey(account)}:${realm}`;
+
 export const cacheAccountItems = (account: string, items: InventoryItem[]) => {
   useAppStore.setState((state) => {
     const filters = {
@@ -266,8 +272,7 @@ export const cacheAccountItems = (account: string, items: InventoryItem[]) => {
       selectedCharacter: state.selectedCharacter,
     };
 
-    // Cache key is account:realm
-    const cacheKey = `${account}:${state.realm}`;
+    const cacheKey = inventoryCacheKey(account, state.realm);
 
     return {
       inventoryCache: {
@@ -287,7 +292,7 @@ export const getItemsFromCache = (
   realm: string,
 ): InventoryItem[] | null => {
   const state = useAppStore.getState();
-  const cacheKey = `${account}:${realm}`;
+  const cacheKey = inventoryCacheKey(account, realm);
   const cacheEntry = state.inventoryCache[cacheKey];
   if (!cacheEntry) return null;
   if (Date.now() - cacheEntry.timestamp > 5 * 60 * 1000) return null;

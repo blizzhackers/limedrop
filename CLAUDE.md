@@ -21,7 +21,7 @@ LimeDrop is a single-page React app that acts as a front-end for a D2Bot# API se
 
 1. **Authentication** — `D2BotAPI` ([src/lib/D2Bot.ts](src/lib/D2Bot.ts)) performs a challenge/response login using PBKDF2-AES-CBC. All API calls are base64-encoded JSON POSTed to `/api`.
 2. **Account loading** — `App.tsx` fetches the account list and spawns `inventoryWorker.ts` ([src/workers/inventoryWorker.ts](src/workers/inventoryWorker.ts)) as a Web Worker. The worker calls `api.query()` per account and posts results back. This keeps heavy network work off the main thread.
-3. **State** — Zustand store with `subscribeWithSelector` + `persist` middleware ([src/stores/appStore.ts](src/stores/appStore.ts)). Persisted keys: `realm`, `gameType`, `gameMode`, `gameClass`, `apiUrl`, `username`, `gameName`. The store also caches inventory per `account:realm` key with a 5-minute TTL.
+3. **State** — Zustand store with `subscribeWithSelector` + `persist` middleware ([src/stores/appStore.ts](src/stores/appStore.ts)). Persisted keys: `realm`, `gameType`, `gameMode`, `gameClass`, `apiUrl`, `username`, `gameName`. The store also caches inventory per `account:realm` key (built by `inventoryCacheKey`, account lowercased) with a 5-minute TTL.
 4. **Filtering** — `useFilteredInventory` ([src/hooks/useFilteredInventory.ts](src/hooks/useFilteredInventory.ts)) runs entirely in the main thread via `useMemo`. Filter state is managed by TanStack Form (via `useAppForm` in `src/lib/forms/filterForm`) and passed through `useDeferredValue` before filtering so the UI stays responsive.
 5. **Local persistence** — IndexedDB (`limedrop-db`) accessed through `openLimeDropDb` ([src/db/openLimeDropDb.ts](src/db/openLimeDropDb.ts)) stores two object stores: `recentDrops` and `itemPacks`. Both encrypt their payloads with AES (crypto-js) keyed from the username.
 
@@ -38,7 +38,9 @@ LimeDrop is a single-page React app that acts as a front-end for a D2Bot# API se
 
 **Account selection** follows the same path through the subscriber (it is in the watched slice), so it may respawn the worker or serve from cache.
 
-**Character selection** is handled entirely client-side. `setSelectedCharacter` is **not** in the subscriber's watched slice, so no worker is spawned. `useFilteredInventory` filters by `item.character !== selectedCharacter.split(".")[0]` against the already-loaded inventory — no network round-trip.
+**Character selection** is handled entirely client-side. `setSelectedCharacter` is **not** in the subscriber's watched slice, so no worker is spawned. `useFilteredInventory` compares `item.character` with `selectedCharacter.split(".")[0]` against the already-loaded inventory — no network round-trip.
+
+**Account and character names** can differ in casing between the API's account list and an item's MuleLogger header. Compare one source with the other through `nameKey` (`src/lib/utils.ts`), never with `===`; keep the original casing for display and API calls.
 
 ### Item versioning
 
